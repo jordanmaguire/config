@@ -59,6 +59,14 @@ unalias gcom 2>/dev/null
 gcom() {
   gco master
 }
+# Go to master, pull it, then offer to delete the branches (and their worktrees) merged into it.
+unalias gsp 2>/dev/null
+gsp() {
+  gcom
+  # gco doesn't fail when the checkout does, so check where we ended up
+  [ "$(git branch --show-current)" = "master" ] || return 1
+  git pull --ff-only && "$JM_CONFIG_DIR/git_tools/git_smart_prune.rb"
+}
 # TODO: I have no idea where this tool went. I evidently deleted the code for it.
 #       I can see use for this - maybe it shows the branches in your current tree first and then
 #       other branches after.

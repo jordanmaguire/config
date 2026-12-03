@@ -53,8 +53,10 @@ class BranchDeletionPrompt
     end
 
     # Use print rather than puts so that what the user types shows on the same line
-    print "Type 'y' to delete these, or anything else to cancel: "
-    $stdin.gets.to_s.strip == "y"
+    print "Delete these? [Y/n] "
+    answer = $stdin.gets
+    # nil is Ctrl-D or no terminal, which isn't the same as pressing enter to accept the default
+    !answer.nil? && ["", "y", "yes"].include?(answer.strip.downcase)
   end
 
   private def display_kept_worktree_branches(kept_worktree_branches)
@@ -77,10 +79,26 @@ class BranchDeletionPrompt
     end
   end
 
+  # -D because -d refuses squash merged branches. We've already checked that the branch is merged.
   private def delete_branch(branch)
-    puts "git branch -d #{ branch.name }"
-    system("git", "branch", "-d", branch.name, out: File::NULL)
+    puts "git branch -D #{ branch.name }"
+    system("git", "branch", "-D", branch.name, out: File::NULL)
   end
+end
+
+# `git branch --merged` misses squash merged branches, because their own commits never land. So we
+# squash the branch ourselves, and ask `git cherry` whether the current branch has a commit making
+# the same change (it marks those with a "-").
+def squash_merged?(branch)
+  merge_base, status = Open3.capture2("git", "merge-base", "HEAD", branch.name)
+  return false unless status.success?
+
+  squashed_commit, status = Open3.capture2(
+    "git", "commit-tree", "#{ branch.name }^{tree}", "-p", merge_base.strip, "-m", "squashed",
+  )
+  return false unless status.success?
+
+  Open3.capture2("git", "cherry", "HEAD", squashed_commit.strip).first.start_with?("-")
 end
 
 # Run `git remote prune origin` first to delete any remote references to the
@@ -94,6 +112,8 @@ puts
 # Prompt the user to delete any of the branches that are merged into the
 # current branch, and the worktrees they're checked out in
 branches = BranchParser.new(`git branch --format="#{BranchParser::FORMAT}" --merged`).branches
+unmerged_branches = BranchParser.new(`git branch --format="#{BranchParser::FORMAT}" --no-merged`).branches
+branches += unmerged_branches.select { squash_merged?(_1) }
 # The main worktree is always listed first
 main_worktree_path = `git worktree list --porcelain`.lines.first.delete_prefix("worktree ").strip
 BranchDeletionPrompt.new(branches, main_worktree_path: main_worktree_path).prompt_to_delete_merged_branches

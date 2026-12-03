@@ -41,7 +41,7 @@ VS Code throws the clone away fairly often, so push any change made inside a con
 |---|---|
 | `dot_files/` | Home folder dotfiles for the Mac: `.zshrc`, `.zprofile`, `.gitconfig`, `.global_gitignore` |
 | `shell/` | `aliases.sh` is shared by zsh on the Mac and bash in containers; `devcontainer.sh` is container only |
-| `git_tools/` | Branch scripts behind `gbr`, `gco`, `gsl` and `gsd`. `git_smart_prune.rb` has no alias until it is reworked. They need Ruby 3.1 or newer |
+| `git_tools/` | Branch scripts behind `gbr`, `gco`, `gsl`, `gsd` and `gsp`. They need Ruby 3.1 or newer |
 | `git_hooks/` | `pre-push` refuses any push to `master`, and refuses force pushes and remote branch deletions made from a Claude Code shell |
 | `claude/` | Claude Code settings, instructions, skills and the review picker mod |
 | `herdr/` | Herdr keys, settings, my mods, and `AGENTS.local.md`, the notes agents read about my setup |
