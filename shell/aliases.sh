@@ -59,6 +59,21 @@ unalias gcom 2>/dev/null
 gcom() {
   gco master
 }
+# "git move to branch": remove a branch's worktree and check the branch out in the main worktree,
+# then cd there. A function for the same reason as gco: you may be standing in the worktree it removes.
+unalias gmtb 2>/dev/null
+gmtb() {
+  local cd_file destination status
+  cd_file=$(mktemp)
+  GMTB_CD_FILE="$cd_file" "$JM_CONFIG_DIR/git_tools/git_move_to_branch.rb" "$@"
+  status=$?
+  destination=$(cat "$cd_file")
+  rm -f "$cd_file"
+  if [ -n "$destination" ]; then
+    cd "$destination" || return
+  fi
+  return $status
+}
 # Go to master, pull it, then offer to delete the branches (and their worktrees) merged into it.
 unalias gsp 2>/dev/null
 gsp() {
